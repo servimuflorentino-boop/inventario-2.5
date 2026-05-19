@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="theme-color" content="#0a0e1a"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<title>InventarioPro</title>
+<link rel="manifest" href="manifest.json"/>
+
+<!-- ExcelJS: genera .xlsx con imágenes reales, 100% en el navegador -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js"></script>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
+
+:root {
+  --bg:       #0a0e1a;
+  --s1:       #111827;
+  --s2:       #162032;
+  --border:   #1e2d45;
+  --cyan:     #00d4ff;
+  --green:    #10b981;
+  --purple:   #7c3aed;
+  --amber:    #f59e0b;
+  --red:      #ef4444;
+  --text:     #e2e8f0;
+  --muted:    #64748b;
+  --shadow:   0 4px 24px rgba(0,0,0,.5);
+}
+
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+
+body{
+  font-family:'Sora',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  display:flex;
+  flex-direction:column;
+}
+
+/* grid background */
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;
+  background-image:
+    linear-gradient(rgba(0,212,255,.025) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,212,255,.025) 1px,transparent 1px);
+  background-size:36px 36px;
+}
+
+/* ── HEADER ────────────────────────────────── */
+header{
+  flex-shrink:0;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 18px;
+  background:rgba(10,14,26,.95);
+  backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);
+  z-index:50;
+}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-icon{
+  width:34px;height:34px;border-radius:9px;
+  background:linear-gradient(135deg,var(--cyan),var(--purple));
+  display:flex;align-items:center;justify-content:center;font-size:17px;
+}
+.logo-text{font-size:17px;font-weight:800;letter-spacing:-.5px}
+.logo-text span{color:var(--cyan)}
+.badge{
+  font-family:'JetBrains Mono',monospace;font-size:12px;
+  color:var(--cyan);background:var(--s2);
+  border:1px solid var(--border);border-radius:20px;padding:3px 12px;
+}
+
+/* ── TABS ──────────────────────────────────── */
+nav{
+  flex-shrink:0;display:flex;
+  background:var(--s1);border-bottom:1px solid var(--border);
+  z-index:49;
+}
+.tab{
+  flex:1;padding:11px 4px 9px;text-align:center;
+  font-size:11px;font-weight:500;letter-spacing:.4px;text-transform:uppercase;
+  color:var(--muted);cursor:pointer;
+  border-bottom:2px solid transparent;transition:all .2s;
+  user-select:none;
+}
+.tab.on{color:var(--cyan);border-bottom-color:var(--cyan)}
+.tab i{display:block;font-size:19px;margin-bottom:2px}
+
+/* ── SCROLL AREA ───────────────────────────── */
+main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.view{display:none;padding:14px}
+.view.on{display:block}
+
+/* ── CAMERA ────────────────────────────────── */
+.cam-box{
+  position:relative;width:100%;aspect-ratio:4/3;
+  background:#000;border-radius:14px;overflow:hidden;
+  border:1px solid var(--border);box-shadow:var(--shadow),0 0 24px rgba(0,212,255,.08);
+}
+#vid{width:100%;height:100%;object-fit:cover;display:none}
+.cam-ph{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:10px;height:100%;color:var(--muted);font-size:13px;
+}
+.cam-ph .big{font-size:52px}
+/* corner brackets */
+.cam-box::before,.cam-box::after,
+.cam-box .br::before,.cam-box .br::after{
+  content:'';position:absolute;width:22px;height:22px;
+  border-color:var(--cyan);border-style:solid;opacity:.7;
+}
+.cam-box::before{top:10px;left:10px;border-width:2px 0 0 2px;border-radius:4px 0 0 0}
+.cam-box::after{top:10px;right:10px;border-width:2px 2px 0 0;border-radius:0 4px 0 0}
+.cam-box .br::before{bottom:10px;left:10px;border-width:0 0 2px 2px;border-radius:0 0 0 4px}
+.cam-box .br::after{bottom:10px;right:10px;border-width:0 2px 2px 0;border-radius:0 0 4px 0}
+
+.ctrl{display:none;align-items:center;justify-content:center;gap:16px;margin-top:13px}
+.btn-round{
+  width:44px;height:44px;border-radius:50%;
+  background:var(--s2);border:1px solid var(--border);
+  font-size:19px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:transform .15s;
+}
+.btn-round:active{transform:scale(.9)}
+.btn-cap{
+  width:68px;height:68px;border-radius:50%;
+  background:var(--cyan);border:4px solid rgba(0,212,255,.3);
+  font-size:26px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 0 24px rgba(0,212,255,.45);transition:transform .15s;
+}
+.btn-cap:active{transform:scale(.9)}
+
+.prev-box{
+  position:relative;width:100%;aspect-ratio:4/3;
+  border-radius:14px;overflow:hidden;
+  border:2px solid var(--green);box-shadow:0 0 20px rgba(16,185,129,.2);
+}
+#preview{width:100%;height:100%;object-fit:cover}
+.prev-retake{
+  position:absolute;top:9px;right:9px;
+  background:rgba(0,0,0,.72);border:1px solid var(--border);
+  color:var(--text);border-radius:8px;padding:5px 11px;font-size:12px;cursor:pointer;
+}
+.chip{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:7px 12px;border-radius:8px;font-size:12px;margin-top:8px;
+}
+.chip.ok{background:rgba(16,185,129,.12);color:var(--green)}
+.chip.warn{background:rgba(245,158,11,.12);color:var(--amber)}
+
+canvas{display:none}
+#fileIn{display:none}
+
+/* ── FORM CARD ─────────────────────────────── */
+.card{
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:14px;padding:18px;margin-top:14px;
+  box-shadow:var(--shadow);
+}
+.card-title{
+  font-size:11px;text-transform:uppercase;letter-spacing:1px;
+  color:var(--muted);margin-bottom:14px;
+  display:flex;align-items:center;gap:8px;
+}
+.card-title::after{content:'';flex:1;height:1px;background:var(--border)}
+
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.field:last-of-type{margin-bottom:0}
+label{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);font-weight:600}
+.inp-wrap{position:relative}
+.inp-wrap .ico{
+  position:absolute;left:11px;top:50%;transform:translateY(-50%);
+  font-size:15px;color:var(--muted);pointer-events:none;
+}
+input{
+  width:100%;background:var(--bg);border:1px solid var(--border);
+  border-radius:9px;padding:11px 12px 11px 36px;
+  color:var(--text);font-family:'Sora',sans-serif;font-size:15px;
+  outline:none;-webkit-appearance:none;transition:border-color .2s,box-shadow .2s;
+}
+input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,212,255,.1)}
+input::placeholder{color:var(--muted)}
+input[type=number]{font-family:'JetBrains Mono',monospace}
+
+/* ── BUTTONS ───────────────────────────────── */
+.btn{
+  width:100%;display:flex;align-items:center;justify-content:center;gap:8px;
+  padding:13px;border-radius:11px;font-family:'Sora',sans-serif;
+  font-size:14px;font-weight:600;cursor:pointer;border:none;
+  transition:transform .15s,opacity .2s;letter-spacing:.2px;
+}
+.btn:active{transform:scale(.97)}
+.btn-start{background:var(--s2);border:1px solid var(--border);color:var(--text);margin-top:11px}
+.btn-save{
+  background:linear-gradient(135deg,var(--cyan),#0099cc);
+  color:#000;margin-top:14px;
+  box-shadow:0 4px 18px rgba(0,212,255,.3);
+}
+.btn-export{
+  background:linear-gradient(135deg,var(--green),#059669);
+  color:#fff;box-shadow:0 4px 18px rgba(16,185,129,.3);
+}
+.btn-del{
+  background:rgba(239,68,68,.1);color:var(--red);
+  border:1px solid rgba(239,68,68,.3);flex:1;padding:10px;
+}
+.btn-cancel{
+  background:transparent;color:var(--text);
+  border:1px solid var(--border);flex:1;padding:10px;
+}
+
+/* ── LIST ──────────────────────────────────── */
+.list-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.list-hd h2{font-size:16px;font-weight:700}
+.btn-sm{
+  background:var(--s2);border:1px solid var(--border);color:var(--muted);
+  border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;
+}
+.empty{
+  display:flex;flex-direction:column;align-items:center;
+  padding:56px 20px;gap:10px;color:var(--muted);
+}
+.empty .big{font-size:54px;opacity:.35}
+.empty p{font-size:13px;text-align:center}
+
+.item{
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:12px;display:flex;overflow:hidden;
+  margin-bottom:10px;box-shadow:var(--shadow);
+}
+.item-img{
+  width:86px;min-height:86px;flex-shrink:0;
+  object-fit:cover;background:var(--s2);
+}
+.item-img-ph{
+  width:86px;min-height:86px;flex-shrink:0;
+  background:var(--s2);display:flex;align-items:center;
+  justify-content:center;font-size:26px;color:var(--muted);
+}
+.item-info{flex:1;padding:11px;display:flex;flex-direction:column;justify-content:space-between}
+.item-brand{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--cyan);font-weight:700}
+.item-model{font-size:14px;font-weight:700;margin:2px 0;line-height:1.2}
+.item-price{font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:700;color:var(--green)}
+.item-loc{font-size:10px;color:var(--muted)}
+.item-del{
+  border-left:1px solid var(--border);padding:0 14px;
+  background:none;border-top:none;border-right:none;border-bottom:none;
+  cursor:pointer;font-size:16px;color:var(--muted);transition:color .2s;
+}
+.item-del:active{color:var(--red)}
+
+/* ── EXPORT CARD ───────────────────────────── */
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.stat{
+  background:var(--s2);border:1px solid var(--border);
+  border-radius:11px;padding:14px;text-align:center;
+}
+.stat-n{
+  font-family:'JetBrains Mono',monospace;font-size:26px;font-weight:700;color:var(--cyan);
+}
+.stat-n.g{color:var(--green)}
+.stat-l{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-top:2px}
+.feat{display:flex;flex-direction:column;gap:9px;margin-bottom:16px}
+.feat-row{display:flex;align-items:center;gap:9px;font-size:13px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);flex-shrink:0}
+.note{
+  background:var(--s2);border:1px solid var(--border);border-radius:10px;
+  padding:12px;font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:14px;
+}
+.note strong{color:var(--text)}
+
+/* ── PROGRESS BAR ──────────────────────────── */
+#progressWrap{display:none;margin-bottom:12px}
+#progressBar{
+  height:6px;border-radius:3px;background:var(--s2);overflow:hidden;
+}
+#progressFill{
+  height:100%;width:0%;background:linear-gradient(90deg,var(--cyan),var(--green));
+  transition:width .3s;border-radius:3px;
+}
+#progressLabel{font-size:12px;color:var(--muted);margin-top:5px;text-align:center}
+
+/* ── MODAL ─────────────────────────────────── */
+.overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.72);
+  backdrop-filter:blur(4px);z-index:200;
+  display:none;align-items:center;justify-content:center;padding:20px;
+}
+.overlay.on{display:flex}
+.modal{
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:18px;padding:22px;width:100%;max-width:380px;
+  box-shadow:var(--shadow);
+}
+.modal h3{font-size:17px;margin-bottom:6px}
+.modal p{font-size:13px;color:var(--muted);margin-bottom:18px}
+.modal-btns{display:flex;gap:10px}
+
+/* ── TOAST ─────────────────────────────────── */
+#toast{
+  position:fixed;bottom:22px;left:50%;
+  transform:translateX(-50%) translateY(80px);
+  background:var(--s2);border:1px solid var(--border);
+  border-radius:11px;padding:11px 18px;font-size:13px;
+  z-index:300;white-space:nowrap;box-shadow:var(--shadow);
+  transition:transform .3s cubic-bezier(.34,1.56,.64,1);
+}
+#toast.on{transform:translateX(-50%) translateY(0)}
+#toast.ok{border-color:var(--green);color:var(--green)}
+#toast.err{border-color:var(--red);color:var(--red)}
+</style>
+
+<script src="https://unpkg.com/@zxing/library@latest"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">📦</div>
+    <div class="logo-text">Inventario<span>Pro</span></div>
+  </div>
+  <div class="badge" id="badge">0 items</div>
+</header>
+
+<nav>
+  <div class="tab on" data-tab="capture" onclick="switchTab(this)"><i>📷</i>Capturar</div>
+  <div class="tab" data-tab="list"    onclick="switchTab(this)"><i>📋</i>Lista</div>
+  <div class="tab" data-tab="export"  onclick="switchTab(this)"><i>📊</i>Exportar</div>
+</nav>
+
+<main>
+
+<!-- ══ CAPTURAR ══════════════════════════════════════════════════════ -->
+<div class="view on" id="tab-capture">
+
+  <!-- camera / preview -->
+  <div id="camSection">
+    <div class="cam-box" id="camBox">
+      <div class="br"></div>
+      <div class="cam-ph" id="camPh">
+        <div class="big">📷</div>
+        <span>Toca para activar la cámara</span>
+      </div>
+      <video id="vid" autoplay playsinline></video>
+    </div>
+    <div class="ctrl" id="ctrl">
+      <button class="btn-round" onclick="flip()" title="Voltear">🔄</button>
+      <button class="btn-cap"   onclick="snap()">📸</button>
+      <button class="btn-round" onclick="fromGallery()" title="Galería">🖼️</button>
+    </div>
+    <button class="btn btn-start" onclick="startCam()">📷 Activar Cámara</button>
+<button class="btn btn-save" style="margin-top:10px;background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff" onclick="startBarcodeScanner()">
+📡 Escanear Código de Barras
+</button>
+  </div>
+
+  <div id="prevSection" style="display:none">
+    <div class="prev-box">
+      <img id="preview" alt="foto"/>
+      <button class="prev-retake" onclick="retake()">🔄 Repetir</button>
+    </div>
+    <div class="chip ok">✅ Foto lista — rellena los datos</div>
+  </div>
+
+  <canvas id="canvas"></canvas>
+  <input id="fileIn" type="file" accept="image/*" onchange="loadFile(event)"/>
+
+  <!-- form -->
+  <div class="card">
+    <div class="card-title">Datos del producto</div>
+
+    <div class="field">
+      <label>🏷️ Marca</label>
+      <div class="inp-wrap">
+        <span class="ico">🏭</span>
+        <input id="fMarca" type="text" placeholder="Ej: Samsung, LG, Sony…" autocomplete="off"/>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>📱 Modelo</label>
+      <div class="inp-wrap">
+        <span class="ico">🔖</span>
+        <input id="fModelo" type="text" placeholder="Ej: Galaxy S24, 55UN…" autocomplete="off"/>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>💰 Precio (S/)</label>
+      <div class="inp-wrap">
+        <span class="ico" style="font-size:11px;font-weight:700;color:var(--green)">S/</span>
+        <input id="fPrecio" type="number" placeholder="0.00" step="0.01" min="0"/>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>🔳 Código de Barras</label>
+      <div class="inp-wrap">
+        <span class="ico">📡</span>
+        <input id="fBarcode" type="text" placeholder="Código detectado automáticamente" autocomplete="off"/>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>📍 Ubicación</label>
+      <div class="inp-wrap">
+        <span class="ico">📌</span>
+        <input id="fUbicacion" type="text" placeholder="Ej: Almacén A, Pasillo 3…" autocomplete="off"/>
+      </div>
+    </div>
+
+    <button class="btn btn-save" onclick="save()">💾 Guardar Producto</button>
+  </div>
+</div>
+
+<!-- ══ LISTA ═════════════════════════════════════════════════════════ -->
+<div class="view" id="tab-list">
+  <div class="list-hd">
+    <h2>Inventario</h2>
+    <button class="btn-sm" onclick="clearAll()">🗑️ Limpiar todo</button>
+  </div>
+  <div id="listContainer"></div>
+</div>
+
+<!-- ══ EXPORTAR ══════════════════════════════════════════════════════ -->
+<div class="view" id="tab-export">
+  <div class="card">
+    <div class="card-title">Exportar a Excel</div>
+
+    <div class="stat-grid">
+      <div class="stat"><div class="stat-n" id="stTotal">0</div><div class="stat-l">Productos</div></div>
+      <div class="stat"><div class="stat-n g" id="stValor">S/ 0</div><div class="stat-l">Valor total</div></div>
+    </div>
+
+    <div class="feat">
+      <div class="feat-row"><div class="dot"></div>Fotos incrustadas como imágenes reales en el Excel</div>
+      <div class="feat-row"><div class="dot"></div>Columnas: Marca, Modelo, Precio, Ubicación, Fecha</div>
+      <div class="feat-row"><div class="dot"></div>Hoja de Resumen con totales</div>
+      <div class="feat-row"><div class="dot"></div>Formato profesional — sin instalar nada</div>
+    </div>
+
+    <div id="progressWrap">
+      <div id="progressBar"><div id="progressFill"></div></div>
+      <div id="progressLabel">Procesando…</div>
+    </div>
+
+    <div class="note">
+      <strong>Sin Python, sin instalaciones.</strong> El Excel se genera directamente
+      en el navegador con las fotos reales incrustadas en las celdas.
+    </div>
+
+    <button class="btn btn-export" id="btnExport" onclick="exportExcel()">
+      📊 Descargar Excel con Fotos
+    </button>
+
+    <button class="btn btn-save" style="margin-top:10px;background:linear-gradient(135deg,#7c3aed,#5b21b6);color:#fff" onclick="exportBarcodeScansExcel()">
+      📡 Descargar Excel Scaneos Cod Barras
+    </button>
+  </div>
+</div>
+
+</main>
+
+<!-- modal borrar -->
+<div class="overlay" id="modal">
+  <div class="modal">
+    <h3>🗑️ Eliminar producto</h3>
+    <p>¿Confirmas que deseas eliminar este producto?</p>
+    <div class="modal-btns">
+      <button class="btn btn-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-del"    onclick="confirmDel()">Eliminar</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ════════════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════════════
+let items = JSON.parse(localStorage.getItem('inv_items') || '[]');
+let photo  = null;   // current captured photo (dataURL)
+let stream = null;
+let facing = 'environment';
+let delId  = null;
+
+// ════════════════════════════════════════════════
+//  TABS
+// ════════════════════════════════════════════════
+function switchTab(el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('on'));
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
+  el.classList.add('on');
+  document.getElementById('tab-' + el.dataset.tab).classList.add('on');
+  if (el.dataset.tab === 'list')   renderList();
+  if (el.dataset.tab === 'export') updateStats();
+}
+
+// ════════════════════════════════════════════════
+//  CAMERA
+// ════════════════════════════════════════════════
+async function startCam() {
+  try {
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 960 } }
+    });
+    const vid = document.getElementById('vid');
+    vid.srcObject = stream;
+    vid.style.display = 'block';
+    document.getElementById('camPh').style.display = 'none';
+    document.getElementById('ctrl').style.display   = 'flex';
+    document.querySelector('.btn-start').style.display = 'none';
+  } catch(e) {
+    toast('No se pudo acceder a la cámara', 'err');
+  }
+}
+
+async function flip() {
+  facing = facing === 'environment' ? 'user' : 'environment';
+  await startCam();
+}
+
+function snap() {
+  const vid = document.getElementById('vid');
+  const cnv = document.getElementById('canvas');
+  cnv.width  = vid.videoWidth  || 1280;
+  cnv.height = vid.videoHeight || 960;
+  const ctx = cnv.getContext('2d');
+  if (facing === 'user') { ctx.translate(cnv.width, 0); ctx.scale(-1, 1); }
+  ctx.drawImage(vid, 0, 0);
+  setPhoto(cnv.toDataURL('image/jpeg', 0.82));
+  stopCam();
+}
+
+function fromGallery() { document.getElementById('fileIn').click(); }
+
+function loadFile(e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = ev => setPhoto(ev.target.result);
+  r.readAsDataURL(f);
+  e.target.value = '';
+}
+
+function setPhoto(dataUrl) {
+  photo = dataUrl;
+  document.getElementById('preview').src = dataUrl;
+  document.getElementById('camSection').style.display  = 'none';
+  document.getElementById('prevSection').style.display = 'block';
+}
+
+function retake() {
+  photo = null;
+  document.getElementById('prevSection').style.display = 'none';
+  document.getElementById('camSection').style.display  = 'block';
+  resetCamUI();
+}
+
+function stopCam() {
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+}
+
+function resetCamUI() {
+  stopCam();
+  document.getElementById('vid').style.display       = 'none';
+  document.getElementById('vid').srcObject           = null;
+  document.getElementById('camPh').style.display     = 'flex';
+  document.getElementById('ctrl').style.display      = 'none';
+  document.querySelector('.btn-start').style.display = '';
+}
+
+// ════════════════════════════════════════════════
+//  SAVE
+// ════════════════════════════════════════════════
+function save() {
+  const marca    = v('fMarca').trim();
+  const modelo   = v('fModelo').trim();
+  const precio   = v('fPrecio').trim();
+  const ubicacion= v('fUbicacion').trim();
+  let barcode = v('fBarcode').trim();
+
+  if (!barcode) {
+    barcode = 'INV-' + Date.now();
+    document.getElementById('fBarcode').value = barcode;
+  }
+
+  if (!marca || !modelo) { toast('⚠️ Completa Marca y Modelo', 'err'); return; }
+
+  items.unshift({
+    id:       Date.now(),
+    marca, modelo, barcode,
+    precio:   precio ? parseFloat(precio) : null,
+    ubicacion,
+    photo,
+    fecha:    new Date().toLocaleString('es-PE')
+  });
+  persist();
+  resetForm();
+  toast('✅ Producto guardado', 'ok');
+}
+
+function resetForm() {
+  ['fMarca','fModelo','fPrecio','fUbicacion','fBarcode'].forEach(id => document.getElementById(id).value = '');
+  photo = null;
+  document.getElementById('prevSection').style.display = 'none';
+  document.getElementById('camSection').style.display  = 'block';
+  resetCamUI();
+}
+
+// ════════════════════════════════════════════════
+//  LIST
+// ════════════════════════════════════════════════
+function renderList() {
+  const c = document.getElementById('listContainer');
+  if (!items.length) {
+    c.innerHTML = `<div class="empty"><div class="big">📦</div><p>Sin productos aún.<br>Ve a Capturar para agregar.</p></div>`;
+    return;
+  }
+  c.innerHTML = items.map(it => `
+    <div class="item">
+      ${it.photo
+        ? `<img class="item-img" src="${it.photo}" alt="foto"/>`
+        : `<div class="item-img-ph">📦</div>`}
+      <div class="item-info">
+        <div>
+          <div class="item-brand">${esc(it.marca)}</div>
+          <div class="item-model">${esc(it.modelo)}</div><div class="item-loc">📡 ${esc(it.barcode||"Sin código")}</div>
+        </div>
+        <div>
+          <div class="item-price">${it.precio!=null ? 'S/ '+it.precio.toFixed(2) : '—'}</div>
+          <div class="item-loc">📍 ${esc(it.ubicacion||'Sin ubicación')}</div>
+        </div>
+      </div>
+      <button class="item-del" onclick="askDel(${it.id})">🗑️</button>
+    </div>`).join('');
+}
+
+function askDel(id) { delId = id; document.getElementById('modal').classList.add('on'); }
+function closeModal() { delId = null; document.getElementById('modal').classList.remove('on'); }
+function confirmDel() {
+  items = items.filter(i => i.id !== delId);
+  persist(); renderList(); closeModal();
+  toast('🗑️ Eliminado', 'ok');
+}
+function clearAll() {
+  if (!items.length) return;
+  if (!confirm(`¿Eliminar los ${items.length} productos?`)) return;
+  items = []; persist(); renderList();
+  toast('🗑️ Inventario limpiado', 'ok');
+}
+
+// ════════════════════════════════════════════════
+//  STATS
+// ════════════════════════════════════════════════
+function updateStats() {
+  document.getElementById('stTotal').textContent = items.length;
+  const total = items.reduce((s, i) => s + (i.precio || 0), 0);
+  document.getElementById('stValor').textContent = 'S/ ' + total.toFixed(2);
+}
+
+// ════════════════════════════════════════════════
+//  EXCEL EXPORT  — ExcelJS en el navegador
+//  Incrusta imágenes reales en las celdas
+// ════════════════════════════════════════════════
+async function exportExcel() {
+  if (!items.length) { toast('No hay productos para exportar', 'err'); return; }
+
+  const btn = document.getElementById('btnExport');
+  btn.disabled = true;
+  btn.textContent = '⏳ Generando…';
+  setProgress(0, 'Iniciando…');
+
+  try {
+    const wb = new ExcelJS.Workbook();
+    wb.creator = 'InventarioPro';
+    wb.created = new Date();
+
+    // ── Hoja 1: Inventario ─────────────────────
+    const ws = wb.addWorksheet('Inventario', {
+      views: [{ state: 'frozen', ySplit: 3 }]
+    });
+
+    // Título
+    ws.mergeCells('A1:G1');
+    const titleCell = ws.getCell('A1');
+    titleCell.value = '📦  INVENTARIO DE PRODUCTOS';
+    titleCell.font  = { name: 'Arial', bold: true, size: 14, color: { argb: 'FFFFFFFF' } };
+    titleCell.fill  = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
+    titleCell.alignment = { horizontal: 'center', vertical: 'middle' };
+    ws.getRow(1).height = 34;
+
+    // Subtítulo
+    ws.mergeCells('A2:G2');
+    const subCell = ws.getCell('A2');
+    subCell.value = `Exportado el ${new Date().toLocaleString('es-PE')}`;
+    subCell.font  = { name: 'Arial', size: 10, color: { argb: 'FF94A3B8' } };
+    subCell.fill  = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E293B' } };
+    subCell.alignment = { horizontal: 'center', vertical: 'middle' };
+    ws.getRow(2).height = 18;
+
+    // Cabeceras
+    const HDR = ['#', 'FOTO', 'MARCA', 'MODELO', 'PRECIO (S/)', 'UBICACIÓN', 'CODIGO', 'BARCODE', 'FECHA'];
+    const HDR_COLORS = ['1E3A8A','1E3A8A','1E3A8A','1E3A8A','065F46','6D28D9','B45309','374151'];
+    const hdrRow = ws.getRow(3);
+    HDR.forEach((h, ci) => {
+      const cell = hdrRow.getCell(ci + 1);
+      cell.value = h;
+      cell.font  = { name: 'Arial', bold: true, size: 11, color: { argb: 'FFFFFFFF' } };
+      cell.fill  = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + HDR_COLORS[ci] } };
+      cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+      cell.border = border();
+    });
+    hdrRow.height = 26;
+
+    // Anchos de columna
+    [5, 20, 20, 24, 14, 22, 22, 26, 22].forEach((w, ci) => {
+      ws.getColumn(ci + 1).width = w;
+    });
+
+    // ── Filas de datos ──────────────────────────
+    const ROW_H = 72; // altura en puntos ≈ 96px
+
+    for (let ri = 0; ri < items.length; ri++) {
+      const it  = items[ri];
+      const row = ws.getRow(ri + 4);
+      const even = ri % 2 === 0;
+      const bg   = even ? 'FFF8FAFC' : 'FFEFF6FF';
+
+      setProgress(
+        Math.round((ri / items.length) * 80),
+        `Procesando ${ri + 1} / ${items.length}…`
+      );
+
+      // Datos de texto
+      const vals = [
+        ri + 1,
+        '',   // foto
+        it.marca,
+        it.modelo,
+        it.precio != null ? it.precio : '',
+        it.ubicacion || '',
+        it.barcode || '',
+        '',
+        it.fecha
+      ];
+
+      vals.forEach((val, ci) => {
+        const cell = row.getCell(ci + 1);
+        cell.value = val;
+        cell.border = border();
+        cell.alignment = { vertical: 'middle', horizontal: ci === 0 || ci === 4 ? 'center' : 'left', indent: ci > 1 && ci !== 4 ? 1 : 0 };
+
+        // Fuentes
+        if (ci === 0) cell.font = { name: 'Arial', bold: true, size: 12, color: { argb: 'FF1E40AF' } };
+        else if (ci === 4) {
+          cell.font = { name: 'Courier New', bold: true, size: 12, color: { argb: 'FF065F46' } };
+          if (it.precio != null) cell.numFmt = '#,##0.00';
+        }
+        else cell.font = { name: 'Arial', size: 11 };
+
+        // Fondo
+        cell.fill = { type: 'pattern', pattern: 'solid',
+          fgColor: { argb: ci === 4 ? (even ? 'FFECFDF5' : 'FFD1FAE5') : bg } };
+      });
+
+      row.height = ROW_H;
+
+
+      // ── Generar barcode visual ─────────────────
+      if (it.barcode) {
+        try {
+          const barcodeCanvas = document.createElement('canvas');
+
+          JsBarcode(barcodeCanvas, it.barcode, {
+            format: 'CODE128',
+            width: 2,
+            height: 40,
+            displayValue: true,
+            fontSize: 12,
+            margin: 2
+          });
+
+          const barcodeData = barcodeCanvas.toDataURL('image/png');
+
+          const barcodeImg = wb.addImage({
+            base64: barcodeData.split(',')[1],
+            extension: 'png'
+          });
+
+          ws.addImage(barcodeImg, {
+            tl: { col: 7, row: ri + 3 },
+            br: { col: 8, row: ri + 4 },
+            editAs: 'oneCell'
+          });
+
+        } catch(e) {
+          console.warn('Error barcode', e);
+        }
+      }
+
+      // ── Incrustar imagen ──────────────────────
+      if (it.photo) {
+        try {
+          // Redimensionar a ~120x90 para no agrandar el archivo
+          const resized = await resizeImage(it.photo, 120, 90);
+          const b64 = resized.split(',')[1];
+          const ext  = resized.startsWith('data:image/png') ? 'png' : 'jpeg';
+
+          const imgId = wb.addImage({ base64: b64, extension: ext });
+
+          ws.addImage(imgId, {
+            tl: { col: 1, row: ri + 3 },        // columna B, fila de datos (0-indexed)
+            br: { col: 2, row: ri + 4 },         // hasta columna C, fila siguiente
+            editAs: 'oneCell'
+          });
+        } catch(imgErr) {
+          console.warn('Error imagen fila', ri, imgErr);
+        }
+      }
+    }
+
+    // Fila de totales
+    setProgress(85, 'Calculando totales…');
+    const totalRow = items.length + 4;
+    ws.mergeCells(`A${totalRow}:D${totalRow}`);
+    const tcA = ws.getCell(`A${totalRow}`);
+    tcA.value = `TOTAL — ${items.length} producto(s)`;
+    tcA.font  = { name: 'Arial', bold: true, size: 11, color: { argb: 'FFFFFFFF' } };
+    tcA.fill  = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
+    tcA.alignment = { horizontal: 'right', vertical: 'middle', indent: 1 };
+    tcA.border = border();
+
+    const tcE = ws.getCell(`E${totalRow}`);
+    tcE.value  = { formula: `SUM(E4:E${totalRow - 1})` };
+    tcE.font   = { name: 'Courier New', bold: true, size: 13, color: { argb: 'FFFFFFFF' } };
+    tcE.fill   = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF065F46' } };
+    tcE.numFmt = '#,##0.00';
+    tcE.alignment = { horizontal: 'center', vertical: 'middle' };
+    tcE.border = border();
+
+    ['F', 'G'].forEach(col => {
+      const c = ws.getCell(`${col}${totalRow}`);
+      c.fill   = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
+      c.border = border();
+    });
+    ws.getRow(totalRow).height = 22;
+
+    // ── Hoja 2: Resumen ─────────────────────────
+    setProgress(90, 'Generando Resumen…');
+    const ws2 = wb.addWorksheet('Resumen');
+    ws2.getColumn(1).width = 28;
+    ws2.getColumn(2).width = 22;
+
+    ws2.mergeCells('A1:B1');
+    const rs = ws2.getCell('A1');
+    rs.value = 'RESUMEN DEL INVENTARIO';
+    rs.font  = { name: 'Arial', bold: true, size: 13, color: { argb: 'FFFFFFFF' } };
+    rs.fill  = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F172A' } };
+    rs.alignment = { horizontal: 'center', vertical: 'middle' };
+    ws2.getRow(1).height = 32;
+
+    const total = items.reduce((s, i) => s + (i.precio || 0), 0);
+    const sumRows = [
+      ['Total de productos', items.length],
+      ['Con fotografía',     items.filter(i => i.photo).length],
+      ['Sin fotografía',     items.filter(i => !i.photo).length],
+      ['Valor total (S/)',   total],
+      ['Exportado el',       new Date().toLocaleString('es-PE')]
+    ];
+    sumRows.forEach(([label, val], ri2) => {
+      const bg = ri2 % 2 === 0 ? 'FFF1F5F9' : 'FFFFFFFF';
+      const lc = ws2.getCell(ri2 + 2, 1);
+      lc.value = label; lc.font = { name: 'Arial', bold: true, size: 11 };
+      lc.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } };
+      lc.border = border(); lc.alignment = { vertical: 'middle', indent: 1 };
+
+      const vc = ws2.getCell(ri2 + 2, 2);
+      vc.value = val; vc.font = { name: 'Arial', size: 11, color: { argb: 'FF1E40AF' } };
+      vc.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } };
+      vc.border = border(); vc.alignment = { horizontal: 'center', vertical: 'middle' };
+      if (label.includes('Valor')) vc.numFmt = '#,##0.00';
+      ws2.getRow(ri2 + 2).height = 21;
+    });
+
+    // ── Generar y descargar ─────────────────────
+    setProgress(95, 'Escribiendo archivo…');
+    const buf  = await wb.xlsx.writeBuffer();
+    const blob = new Blob([buf], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href = url;
+    a.download = `inventario_${new Date().toISOString().split('T')[0]}.xlsx`;
+    a.click();
+    URL.revokeObjectURL(url);
+
+    setProgress(100, '¡Listo!');
+    toast('✅ Excel con fotos descargado', 'ok');
+    setTimeout(() => hideProgress(), 1500);
+
+  } catch(e) {
+    toast('Error: ' + e.message, 'err');
+    console.error(e);
+    hideProgress();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '📊 Descargar Excel con Fotos';
+  }
+}
+
+// Redimensiona un dataURL a max WxH manteniendo proporción
+function resizeImage(dataUrl, maxW, maxH) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => {
+      let { width: w, height: h } = img;
+      const ratio = Math.min(maxW / w, maxH / h, 1);
+      w = Math.round(w * ratio);
+      h = Math.round(h * ratio);
+      const cnv = document.createElement('canvas');
+      cnv.width = w; cnv.height = h;
+      cnv.getContext('2d').drawImage(img, 0, 0, w, h);
+      res(cnv.toDataURL('image/jpeg', 0.78));
+    };
+    img.onerror = rej;
+    img.src = dataUrl;
+  });
+}
+
+function border() {
+  const s = { style: 'thin', color: { argb: 'FFD0D7E3' } };
+  return { top: s, left: s, right: s, bottom: s };
+}
+
+function setProgress(pct, label) {
+  document.getElementById('progressWrap').style.display = 'block';
+  document.getElementById('progressFill').style.width   = pct + '%';
+  document.getElementById('progressLabel').textContent  = label;
+}
+function hideProgress() {
+  document.getElementById('progressWrap').style.display = 'none';
+  document.getElementById('progressFill').style.width   = '0%';
+}
+
+// ════════════════════════════════════════════════
+//  HELPERS
+// ════════════════════════════════════════════════
+function persist()  { localStorage.setItem('inv_items', JSON.stringify(items)); updateBadge(); }
+function updateBadge() {
+  document.getElementById('badge').textContent = items.length + (items.length === 1 ? ' item' : ' items');
+}
+function v(id)  { return document.getElementById(id).value; }
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function toast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'on' + (type ? ' ' + type : '');
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.className = '', 2800);
+}
+
+
+// ════════════════════════════════════════════════
+//  BARCODE SCANNER
+// ════════════════════════════════════════════════
+let barcodeReader = null;
+
+async function startBarcodeScanner() {
+  try {
+    await startCam();
+
+    const video = document.getElementById('vid');
+
+    if (!barcodeReader) {
+      barcodeReader = new ZXing.BrowserMultiFormatReader();
+    }
+
+    toast('📡 Escaneando código...', 'ok');
+
+    barcodeReader.decodeFromVideoDevice(
+      null,
+      video,
+      (result, err) => {
+        if (result) {
+          const code = result.text;
+
+          document.getElementById('fBarcode').value = code;
+
+          barcodeReader.reset();
+
+          toast('✅ Código detectado: ' + code, 'ok');
+
+          saveBarcodeScan(code);
+        }
+      }
+    );
+
+  } catch(e) {
+    console.error(e);
+    toast('Error escaneando código', 'err');
+  }
+}
+
+function saveBarcodeScan(code) {
+  let scans = JSON.parse(localStorage.getItem('barcode_scans') || '[]');
+
+  scans.unshift({
+    code,
+    fecha: new Date().toLocaleString('es-PE')
+  });
+
+  localStorage.setItem('barcode_scans', JSON.stringify(scans));
+}
+
+async function exportBarcodeScansExcel() {
+  const scans = JSON.parse(localStorage.getItem('barcode_scans') || '[]');
+
+  if (!scans.length) {
+    toast('No hay escaneos', 'err');
+    return;
+  }
+
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('Scaneos');
+
+  ws.columns = [
+    { header: '#', width: 10 },
+    { header: 'CODIGO', width: 40 },
+    { header: 'FECHA', width: 30 }
+  ];
+
+  scans.forEach((s, i) => {
+    ws.addRow([
+      i + 1,
+      s.code,
+      s.fecha
+    ]);
+  });
+
+  const buf = await wb.xlsx.writeBuffer();
+
+  const blob = new Blob([buf], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  });
+
+  const url = URL.createObjectURL(blob);
+
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'scaneos_cod_barras.xlsx';
+  a.click();
+
+  URL.revokeObjectURL(url);
+
+  toast('✅ Excel de escaneos generado', 'ok');
+}
+
+// ── Init ──
+updateBadge();
+renderList();
+</script>
+</body>
+</html>
